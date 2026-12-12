@@ -1,0 +1,9 @@
+#!/bin/sh
+# ASUSWRT NAT-rebuild hook. Run vendor logic before restoring our rules.
+if [ -x /koolshare/bin/ks-nat-start.sh ]; then
+    /koolshare/bin/ks-nat-start.sh start_nat
+fi
+if [ -x /jffs/scripts/ts-rules.sh ]; then
+    /jffs/scripts/ts-rules.sh check ||
+        echo "nat-start: Tailscale rules check failed" >&2
+fi

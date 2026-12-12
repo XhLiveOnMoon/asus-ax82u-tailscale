@@ -1,0 +1,38 @@
+#!/bin/sh
+# Tailscale CLI wrapper for ASUS RT-AX82U.
+set -u
+SOCK_PRIMARY="\${TS_SOCKET:-/var/run/tailscale/tailscaled.sock}"
+SOCK_FALLBACK="/tmp/tailscaled.sock"
+if [ -S "$SOCK_PRIMARY" ]; then SOCK="$SOCK_PRIMARY"
+elif [ -S "$SOCK_FALLBACK" ]; then SOCK="$SOCK_FALLBACK"
+else SOCK="$SOCK_PRIMARY"
+fi
+
+TS_BIN="\${TS_BIN:-}"
+if [ -z "$TS_BIN" ]; then
+    for _p in /jffs/tailscale/tailscale /koolshare/tailscale \
+              /jffs/.koolshare/tailscale /usr/sbin/tailscale \
+              /usr/bin/tailscale /opt/bin/tailscale; do
+        if [ -x "$_p" ]; then TS_BIN="$_p"; break; fi
+    done
+fi
+if [ -z "$TS_BIN" ] || [ ! -x "$TS_BIN" ]; then
+    echo "ts: 找不到 tailscale 二进制" >&2
+    exit 1
+fi
+
+if [ "\${1:-}" = "up" ]; then
+    "$TS_BIN" --socket="$SOCK" "$@"
+    RET=$?
+    [ "$RET" -eq 0 ] || exit "$RET"
+    echo "[ts] 应用 AX82U 固定配置..."
+    "$TS_BIN" --socket="$SOCK" set \
+        --hostname=rt-ax82u \
+        --advertise-routes=192.168.50.0/24 \
+        --advertise-exit-node \
+        --accept-routes=false \
+        --accept-dns=false \
+        --snat-subnet-routes=false
+    exit $?
+fi
+exec "$TS_BIN" --socket="$SOCK" "$@"

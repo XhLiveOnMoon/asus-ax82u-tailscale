@@ -1,31 +1,29 @@
 # 路由器脚本
 
-此目录用于保存从 RT-AX82U 实机同步的脚本原文，不存放 Tailscale 二进制或 state 文件。
+本目录保存从 RT-AX82U 实机同步并经审查整理的脚本。Tailscale 二进制、state、密钥和运行日志不纳入仓库。
 
-计划纳入：
-- ts：管理 wrapper，up 时固定应用项目参数。
-- ts-daemon.sh：tailscaled 启动、状态检查和恢复。
-- ts-rules.sh：IPv4/IPv6 策略路由与自定义 SNAT。
-- services-start：开机初始化、守护进程启动和 watchdog。
-- services-stop：服务停止处理。
-- nat-start：WAN/NAT 重建后的规则恢复。
+| 文件 | 职责 |
+|---|---|
+| \`ts\` | CLI wrapper；\`up\` 成功后恢复路由器固定参数 |
+| \`ts-daemon.sh\` | tailscaled 启停、PID/socket 健康检查及异常恢复 |
+| \`ts-rules.sh\` | 策略路由、IPv6 unreachable、INPUT/FORWARD 和自定义 SNAT |
+| \`services-start\` | overcommit、TUN、开机启动、规则恢复和 watchdog |
+| \`services-stop\` | 撤销 watchdog、停止 daemon、清理自定义规则 |
+| \`nat-start\` | 厂商 NAT hook 完成后恢复自定义规则 |
 
-## 同步状态
-当前会话上下文保存了脚本的功能、关键参数和部分片段，但没有全部脚本的完整最终正文。因此本目录暂不放置猜测重写的版本。需要从路由器读取实际文件并逐个提交，确保仓库与设备当前运行版本一致。
+设备参数：RT-AX82U V1 / GNUton Merlin 3004.388.11_1-gnuton1；LAN br0 / 192.168.50.0/24；路由器 192.168.50.1；旁路由 192.168.50.3；Tailscale tailscale0 / UDP 41641；路由表 1000 / 优先级 5105。
 
-## 从路由器读取
-```sh
-for f in ts ts-daemon.sh ts-rules.sh services-start services-stop nat-start; do
-    echo "===== /jffs/scripts/$f ====="
-    if [ -f "/jffs/scripts/$f" ]; then
-        ls -l "/jffs/scripts/$f"
-        cat "/jffs/scripts/$f"
-    else
-        echo MISSING
-    fi
-done
-```
+## 恢复行为
 
-提交前移除密码、token、授权链接、私钥、state 内容和敏感日志。不要因为文件名相同就覆盖已有文件；先比较差异。
+- \`ts-rules.sh check\` 幂等恢复路由表、策略规则、INPUT、FORWARD 和 SNAT。
+- FORWARD 放行规则动态插入最终无条件 DROP 之前，不依赖固定行号。
+- \`services-start\` 负责开机初始化；不能依赖 \`nat-start\` 在每次启动时执行。
+- \`nat-start\` 在 WAN/NAT 重建后补规则。
+- 每分钟 watchdog 检查 daemon/socket，并重新检查自定义网络规则。
+- \`services-stop\` 先停 daemon，再清理脚本管理的规则。
 
-路由器脚本通常应保持 755 权限。通过本地 Git 克隆/提交维护时，请确认可执行文件模式为 100755。
+## 部署注意
+
+先备份设备现有脚本；上传后执行 shell 语法检查并确认六个文件为 755。先执行 \`ts-rules.sh check\`，核对规则位置和计数器。远程唯一管理通道下不要直接执行 \`clean\` 或重启。通过真实重启、WAN 重拨和远端手机测试后，才将该版本视为设备上已验证部署。
+
+更换固件、内核、接口名称或旁路由地址前必须复核参数。

@@ -1,0 +1,9 @@
+#!/bin/sh
+# ASUSWRT services-stop hook.
+cru d ts_watch 2>/dev/null
+# Stop daemon before removing its routes and firewall rules.
+if [ -x /jffs/scripts/ts-daemon.sh ]; then /jffs/scripts/ts-daemon.sh stop; fi
+if [ -x /jffs/scripts/ts-rules.sh ]; then /jffs/scripts/ts-rules.sh clean; fi
+if [ -x /koolshare/bin/ks-services-stop.sh ]; then
+    /koolshare/bin/ks-services-stop.sh
+fi
