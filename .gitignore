@@ -1,0 +1,15 @@
+# Tailscale identity and runtime state
+*.state
+tailscaled.state
+*.state.*
+*.key
+*.pem
+*.token
+
+# Local backups and transient logs
+*.bak
+*.bak-*
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
