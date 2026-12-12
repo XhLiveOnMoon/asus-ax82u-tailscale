@@ -4,15 +4,15 @@
 # IPv6: tailscale0 -> unreachable default.
 set -u
 
-LAN_IF="\${LAN_IF:-br0}"
-LAN_NET="\${LAN_NET:-192.168.50.0/24}"
-LAN_IP="\${LAN_IP:-192.168.50.1}"
-PROXY_GW="\${PROXY_GW:-192.168.50.3}"
-TS_IF="\${TS_IF:-tailscale0}"
-TS_NET="\${TS_NET:-100.64.0.0/10}"
-TABLE="\${TABLE:-1000}"
-PRIO="\${PRIO:-5105}"
-PORT="\${PORT:-41641}"
+LAN_IF="${LAN_IF:-br0}"
+LAN_NET="${LAN_NET:-192.168.50.0/24}"
+LAN_IP="${LAN_IP:-192.168.50.1}"
+PROXY_GW="${PROXY_GW:-192.168.50.3}"
+TS_IF="${TS_IF:-tailscale0}"
+TS_NET="${TS_NET:-100.64.0.0/10}"
+TABLE="${TABLE:-1000}"
+PRIO="${PRIO:-5105}"
+PORT="${PORT:-41641}"
 
 v4_count() {
     ip rule show 2>/dev/null | grep -c "^$PRIO:.*iif $TS_IF lookup $TABLE$"
@@ -132,7 +132,7 @@ show() {
     echo "===== Custom SNAT ====="
     iptables -t nat -S POSTROUTING 2>/dev/null | grep -F -- "-s $TS_NET -o $LAN_IF" || true
 }
-case "\${1:-}" in
+case "${1:-}" in
     apply) apply ;;
     check) [ -d "/sys/class/net/$TS_IF" ] || exit 0; apply ;;
     clean) clean ;;

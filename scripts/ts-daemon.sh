@@ -2,16 +2,16 @@
 # Tailscale daemon lifecycle manager for ASUS RT-AX82U.
 set -u
 
-TS_ROOT="\${TS_ROOT:-/jffs/.tailscale}"
-TS_IF="\${TS_IF:-tailscale0}"
-STATE="\${STATE:-$TS_ROOT/tailscaled.state}"
-SOCK_PRIMARY="\${SOCK:-/var/run/tailscale/tailscaled.sock}"
+TS_ROOT="${TS_ROOT:-/jffs/.tailscale}"
+TS_IF="${TS_IF:-tailscale0}"
+STATE="${STATE:-$TS_ROOT/tailscaled.state}"
+SOCK_PRIMARY="${SOCK:-/var/run/tailscale/tailscaled.sock}"
 SOCK_FALLBACK="/tmp/tailscaled.sock"
 SOCK="$SOCK_PRIMARY"
-LOG="\${LOG:-/tmp/tailscaled.log}"
+LOG="${LOG:-/tmp/tailscaled.log}"
 PIDFILE="$TS_ROOT/tailscaled.pid"
-PORT="\${PORT:-41641}"
-RULES_SH="\${RULES_SH:-/jffs/scripts/ts-rules.sh}"
+PORT="${PORT:-41641}"
+RULES_SH="${RULES_SH:-/jffs/scripts/ts-rules.sh}"
 
 resolve_bin() {
     for _p in "/jffs/tailscale/$1" "/koolshare/$1" \
@@ -21,7 +21,7 @@ resolve_bin() {
     done
     return 1
 }
-TSD_BIN="\${TSD_BIN:-$(resolve_bin tailscaled 2>/dev/null || true)}"
+TSD_BIN="${TSD_BIN:-$(resolve_bin tailscaled 2>/dev/null || true)}"
 
 select_socket() {
     if [ -S "$SOCK_PRIMARY" ]; then SOCK="$SOCK_PRIMARY"
@@ -154,7 +154,7 @@ status() {
         echo "degraded: process exists but socket is missing pid=$(cat "$PIDFILE")"
         return 1
     fi
-    echo "stopped bin=\${TSD_BIN:-未找到}"
+    echo "stopped bin=${TSD_BIN:-未找到}"
     return 1
 }
 check() {
@@ -165,13 +165,13 @@ check() {
     start
 }
 
-case "\${1:-}" in
+case "${1:-}" in
     start)   start ;;
     stop)    stop ;;
     restart) stop; sleep 1; start ;;
     status)  status ;;
     check)   check ;;
-    bin)     echo "\${TSD_BIN:-未找到}" ;;
+    bin)     echo "${TSD_BIN:-未找到}" ;;
     log)     tail -n 40 "$LOG" 2>/dev/null ;;
     *) echo "usage: $0 {start|stop|restart|status|check|log|bin}"; exit 2 ;;
 esac
