@@ -40,7 +40,7 @@ unreachable default dev lo metric 1024
 iptables -A FORWARD -i tailscale0 -o br0 -j ACCEPT
 ~~~
 
-规则必须位于最终无条件 DROP 之前，并且应紧邻该 DROP，确保不会绕过固件中位于其前面的 VPN/过滤规则。脚本读取 iptables -S FORWARD，动态定位最终 DROP 并插入其前；若链中没有显式最终 DROP，则将规则放在链尾。每分钟 watchdog 和 nat-start 会重新检查规则位置。
+规则必须位于最终无条件 DROP 之前，并且应紧邻该 DROP，确保不会绕过固件中位于其前面的 VPN/过滤规则。脚本读取 iptables -S FORWARD，动态定位最终 DROP 并插入其前；若链中没有显式最终 DROP，则将规则放在链尾，并确保规则紧邻链尾 DROP 或位于链末端。每分钟 watchdog 和 nat-start 会重新检查规则位置。规则的临时所有权标记保存在 /tmp/ts-rules-owned，clean 只清理由 apply 记录的防火墙规则。
 
 这条规则是本次手机 Exit Node 完全断网问题的实测修复：临时插入后手机立即恢复访问。该规则只放行 tailscale0 到 br0，不改变其他接口的转发策略。
 

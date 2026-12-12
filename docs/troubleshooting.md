@@ -58,7 +58,7 @@ iptables -t nat -S POSTROUTING
 cru l | grep ts_watch
 ~~~
 
-check 可重复执行；应只有一条正确位置的 FORWARD 放行规则和一条自定义 SNAT 规则。WAN 重拨后 nat-start 会补规则；watchdog 每分钟再次检查。
+check 可重复执行；应只有一条正确位置的 FORWARD 放行规则和一条自定义 SNAT 规则。规则所有权标记位于 /tmp/ts-rules-owned，重启后会随 tmpfs 清空并由 apply 重新建立。WAN 重拨后 nat-start 会补规则；watchdog 每分钟再次检查。
 
 ## IPv6 Exit Node 阻断验证
 

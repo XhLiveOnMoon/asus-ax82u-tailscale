@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tailscale CLI wrapper for ASUS RT-AX82U.
 set -u
-SOCK_PRIMARY="${TS_SOCKET:-/var/run/tailscale/tailscaled.sock}"
+SOCK_PRIMARY="${SOCK:-/var/run/tailscale/tailscaled.sock}"
 SOCK_FALLBACK="/tmp/tailscaled.sock"
 if [ -S "$SOCK_PRIMARY" ]; then SOCK="$SOCK_PRIMARY"
 elif [ -S "$SOCK_FALLBACK" ]; then SOCK="$SOCK_FALLBACK"

@@ -66,6 +66,10 @@ wait_ready() {
 }
 
 start() {
+    [ -c /dev/net/tun ] || {
+        echo "ts-daemon: /dev/net/tun is unavailable" >&2
+        return 1
+    }
     mkdir -p "$TS_ROOT" || {
         echo "ts-daemon: 无法创建状态目录 $TS_ROOT" >&2
         return 1
@@ -158,6 +162,7 @@ status() {
     return 1
 }
 check() {
+    mkdir -p "$TS_ROOT" 2>/dev/null
     if is_healthy; then return 0; fi
     echo "$(date) ts-daemon: daemon/socket unhealthy; restarting" >> "$TS_ROOT/watchdog.log"
     stop

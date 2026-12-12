@@ -53,7 +53,7 @@ fatal error: out of memory allocating heap arena map
 
 - services-start：设置 overcommit、准备 TUN、等待系统时间、启动 tailscaled、恢复网络规则并安装 watchdog。
 - ts-daemon.sh：核对 PID 对应进程命令行和 socket；异常时安全重启，不向无法确认身份的 PID 发送信号。
-- ts-rules.sh：幂等恢复 IPv4/IPv6 策略路由、INPUT/FORWARD 规则和自定义 SNAT。
+- ts-rules.sh：幂等恢复 IPv4/IPv6 策略路由、INPUT/FORWARD 规则和自定义 SNAT；用 /tmp 下的临时标记跟踪本次启动期间由脚本接管的防火墙规则。
 - nat-start：厂商 NAT hook 完成后补充恢复自定义规则。
 - services-stop：撤销 watchdog，停止 daemon，再清理自定义规则。
 
