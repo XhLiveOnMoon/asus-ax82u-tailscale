@@ -1,6 +1,7 @@
 #!/bin/sh
 # Tailscale daemon lifecycle manager for ASUS RT-AX82U.
 set -u
+umask 077
 
 TS_ROOT="${TS_ROOT:-/jffs/.tailscale}"
 TS_IF="${TS_IF:-tailscale0}"
