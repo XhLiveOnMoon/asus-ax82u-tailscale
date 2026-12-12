@@ -1,0 +1,56 @@
+# 策略路由与防火墙
+
+## 自定义策略路由
+| 参数 | 值 |
+|---|---|
+| 路由表 | 1000 |
+| 规则优先级 | 5105 |
+| 入接口 | tailscale0 |
+| LAN 接口 | br0 |
+| IPv4 下一跳 | 192.168.50.3 |
+
+核心规则：
+```text
+5105: from all iif tailscale0 lookup 1000
+
+IPv4 table 1000:
+default via 192.168.50.3 dev br0
+192.168.50.0/24 dev br0 scope link
+
+IPv6 table 1000:
+unreachable default dev lo metric 1024
+```
+
+5105 优先级高于 Tailscale 自动创建的 5210/5230/5250/5270 规则，因此来自 tailscale0 的流量先查询 table 1000。
+
+## 自定义 SNAT
+Tailscale preferences 当前确认 NoSNAT=true，即关闭 Tailscale 内置 subnet SNAT。自定义规则为：
+```sh
+iptables -t nat -A POSTROUTING -s 100.64.0.0/10 -o br0 -j SNAT --to-source 192.168.50.1
+```
+正式脚本必须实现幂等检查；不要在设备上重复执行 -A 而不检查已有规则，以免产生重复项。
+
+A/B 测试记录：关闭内置 SNAT 后，自定义 SNAT 计数器增长；旁路由观察到源地址 192.168.50.1；远端手机通过蜂窝网络访问 LAN 和互联网分流正常。
+
+Tailscale 可能显示关闭内置 SNAT 的通用健康警告。不能仅凭该警告认定自定义 SNAT 失效，应结合规则计数器和端到端测试判断。
+
+## IPv6 阻断边界
+IPv6 主路由表仍可能有 PPPoE WAN 默认路由。关键是 tailscale0 入站流量先命中优先级 5105，再进入 table 1000 的 unreachable 默认路由。必须从远端客户端实际测试 IPv6；不能只看路由表就宣称端到端防泄漏完成。
+
+## Tailscale 自动规则重复项观察
+实机观察：IPv4 的 5210、5230、5250、5270 各一条；IPv6 对应四个优先级各两条相同规则。tailscaled 只有一个进程，/jffs/scripts 中未搜索到直接添加这些规则的命令。版本为 1.106.4，NetfilterMode=2（on）。
+
+重复项来源尚未查明。相同规则重复通常不改变匹配结果，但不应盲目删除 Tailscale 管理的规则。可在维护窗口记录 tailscaled 停止前、停止后、重新启动后的 ip -6 rule show，以定位生成时机。
+
+## 查看状态
+```sh
+ip rule show
+ip -6 rule show
+ip route show table 1000
+ip -6 route show table 1000
+iptables -t nat -nvL POSTROUTING
+iptables-save -c -t nat
+/jffs/scripts/ts-rules.sh show
+/jffs/scripts/ts debug prefs
+```
+分享输出前检查并脱敏网络标识和设备地址。
