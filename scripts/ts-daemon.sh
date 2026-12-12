@@ -31,14 +31,40 @@ select_socket() {
     fi
 }
 
+find_our_pid() {
+    for _f in /proc/[0-9]*/cmdline; do
+        [ -r "$_f" ] || continue
+        _cmd="$(tr '\000' ' ' < "$_f" 2>/dev/null)"
+        case "$_cmd" in
+            *tailscaled*"state=$STATE"*)
+                _p="${_f#/proc/}"
+                _p="${_p%/cmdline}"
+                case "$_p" in ''|*[!0-9]*) continue ;; esac
+                echo "$_p"
+                return 0
+                ;;
+        esac
+    done
+    return 1
+}
+
 is_ours() {
-    _p="$(cat "$PIDFILE" 2>/dev/null)" || return 1
-    case "$_p" in ''|*[!0-9]*) return 1 ;; esac
-    kill -0 "$_p" 2>/dev/null || return 1
-    [ -r "/proc/$_p/cmdline" ] || return 1
-    _cmd="$(tr '\000' ' ' < "/proc/$_p/cmdline" 2>/dev/null)"
-    echo "$_cmd" | grep -F "tailscaled" >/dev/null 2>&1 || return 1
-    echo "$_cmd" | grep -F "state=$STATE" >/dev/null 2>&1 || return 1
+    _p="$(cat "$PIDFILE" 2>/dev/null)" || _p=""
+    case "$_p" in
+        ''|*[!0-9]*) _p="" ;;
+    esac
+
+    if [ -n "$_p" ] && kill -0 "$_p" 2>/dev/null &&
+       [ -r "/proc/$_p/cmdline" ]; then
+        _cmd="$(tr '\000' ' ' < "/proc/$_p/cmdline" 2>/dev/null)"
+        case "$_cmd" in
+            *tailscaled*"state=$STATE"*) return 0 ;;
+        esac
+    fi
+
+    # Recover a lost/stale pidfile by locating the daemon with this exact state path.
+    _p="$(find_our_pid)" || return 1
+    write_pid "$_p" || return 1
     return 0
 }
 is_healthy() {
