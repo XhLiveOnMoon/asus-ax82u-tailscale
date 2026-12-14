@@ -58,7 +58,7 @@ fatal error: out of memory allocating heap arena map
 |---|---|
 | `ts` | CLI wrapper；`up` 成功后应用路由器固定参数 |
 | `ts-daemon.sh` | tailscaled 启停、PID/socket 身份与健康检查、异常恢复 |
-| `ts-rules.sh` | IPv4/IPv6 策略路由、INPUT/FORWARD 和自定义 SNAT |
+| `ts-rules.sh` | IPv4/IPv6 策略路由、INPUT（Tailscale SSH 22 / Web HTTP 80 / UDP 41641）、FORWARD 和自定义 SNAT |
 | `services-start` | overcommit、TUN、开机启动、规则恢复和 watchdog |
 | `services-stop` | 撤销 watchdog、停止 daemon、清理自定义规则 |
 | `nat-start` | 厂商 NAT hook 完成后再次检查并恢复自定义规则 |
