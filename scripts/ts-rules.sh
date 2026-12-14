@@ -101,10 +101,12 @@ ensure_input_rules() {
         ip6tables -I INPUT 1 -p udp --dport "$PORT" -j ACCEPT || return 1
     mark_owned input_udp6 || return 1
 
-    # Allow router Web UI over Tailscale (HTTP only; HTTPS is not enabled here).
-    iptables -C INPUT -i "$TS_IF" -p tcp --dport 80 -j ACCEPT 2>/dev/null ||
+    # Allow router Web UI over Tailscale (HTTP port 80 only).
+    # Record ownership only when this script actually inserts the rule.
+    if ! iptables -C INPUT -i "$TS_IF" -p tcp --dport 80 -j ACCEPT 2>/dev/null; then
         iptables -I INPUT 1 -i "$TS_IF" -p tcp --dport 80 -j ACCEPT || return 1
-    mark_owned input_http
+        mark_owned input_http || return 1
+    fi
 
     iptables -C INPUT -i "$TS_IF" -p tcp --dport 22 -j ACCEPT 2>/dev/null ||
         iptables -I INPUT 1 -i "$TS_IF" -p tcp --dport 22 -j ACCEPT || return 1
@@ -156,7 +158,7 @@ clean_owned_rule() {
             while iptables -D INPUT -i "$TS_IF" -p tcp --dport 22 -j ACCEPT 2>/dev/null; do :; done
             ;;
         input_http)
-            while iptables -D INPUT -i "$TS_IF" -p tcp --dport 80 -j ACCEPT 2>/dev/null; do :; done
+            iptables -D INPUT -i "$TS_IF" -p tcp --dport 80 -j ACCEPT 2>/dev/null || true
             ;;
     esac
     rm -f "$OWN_DIR/$_name"
