@@ -25,6 +25,20 @@ unreachable default dev lo metric 1024
 
 5105 优先级高于 Tailscale 自动创建的 5210/5230/5250/5270 规则，因此来自 `tailscale0` 的流量先查询 table 1000。
 
+## 路由器 Web 管理页面（IPv4 INPUT）
+
+远端设备通过 Tailscale 访问 AX82U 本机 Web 管理页面时，流量进入路由器的 INPUT 链，不经过 FORWARD。实测原规则只单独放行了 `tailscale0` 的 TCP 22；Web 服务 HTTP 端口 80 未放行，后续固件规则会丢弃该新建连接。
+
+项目的 `scripts/ts-rules.sh` 在 `ensure_input_rules()` 中确保以下规则存在：
+
+~~~sh
+iptables -I INPUT 1 -i tailscale0 -p tcp --dport 80 -j ACCEPT
+~~~
+
+该规则仅允许从 Tailscale 接口进入的 IPv4 TCP 80 访问路由器本机 HTTP 管理页面，不开放 WAN 接口，也不放行其他接口。规则由脚本记录所有权，`clean` 时只删除本脚本管理的规则。开机启动、NAT 重建及 watchdog 通过 `ts-rules.sh check` 自动恢复。
+
+当前仅启用 HTTP 80；HTTPS 8443 未纳入规则。Tailscale 隧道本身提供链路加密，但该 HTTP 服务仍不应暴露到公网 WAN。
+
 ## IPv4 FORWARD 放行
 
 华硕固件当前 FORWARD 链末尾有：
