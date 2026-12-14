@@ -101,6 +101,11 @@ ensure_input_rules() {
         ip6tables -I INPUT 1 -p udp --dport "$PORT" -j ACCEPT || return 1
     mark_owned input_udp6 || return 1
 
+    # Allow router Web UI over Tailscale (HTTP only; HTTPS is not enabled here).
+    iptables -C INPUT -i "$TS_IF" -p tcp --dport 80 -j ACCEPT 2>/dev/null ||
+        iptables -I INPUT 1 -i "$TS_IF" -p tcp --dport 80 -j ACCEPT || return 1
+    mark_owned input_http
+
     iptables -C INPUT -i "$TS_IF" -p tcp --dport 22 -j ACCEPT 2>/dev/null ||
         iptables -I INPUT 1 -i "$TS_IF" -p tcp --dport 22 -j ACCEPT || return 1
     mark_owned input_ssh
@@ -150,6 +155,9 @@ clean_owned_rule() {
         input_ssh)
             while iptables -D INPUT -i "$TS_IF" -p tcp --dport 22 -j ACCEPT 2>/dev/null; do :; done
             ;;
+        input_http)
+            while iptables -D INPUT -i "$TS_IF" -p tcp --dport 80 -j ACCEPT 2>/dev/null; do :; done
+            ;;
     esac
     rm -f "$OWN_DIR/$_name"
 }
@@ -161,6 +169,7 @@ clean() {
     clean_owned_rule input_udp4
     clean_owned_rule input_udp6
     clean_owned_rule input_ssh
+    clean_owned_rule input_http
 
     while ip rule del iif "$TS_IF" lookup "$TABLE" priority "$PRIO" 2>/dev/null; do :; done
     while ip -6 rule del iif "$TS_IF" lookup "$TABLE" priority "$PRIO" 2>/dev/null; do :; done
